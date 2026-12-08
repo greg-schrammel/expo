@@ -2,6 +2,7 @@ import { getMockConfig } from '../../testing-library';
 import { getPathFromState } from '../getPathFromState';
 import { getStateFromPath } from '../getStateFromPath';
 import { getUrlWithReactNavigationConcessions, stripBaseUrl } from '../getStateFromPath-forks';
+import * as validatePathConfigModule from '../validatePathConfig';
 
 beforeEach(() => {
   delete process.env.EXPO_BASE_URL;
@@ -497,4 +498,18 @@ it(`prioritizes hoisted index routes over dynamic groups`, () => {
       },
     ],
   });
+});
+
+it(`reuses the parsed config while the config and segments stay the same`, () => {
+  const validatePathConfig = jest.spyOn(validatePathConfigModule, 'validatePathConfig');
+  const config = getMockConfig(['(one)/index.tsx', '(one)/settings.tsx']);
+
+  getStateFromPath('/settings', config, ['(one)']);
+  getStateFromPath('/settings', config, ['(one)']);
+  expect(validatePathConfig).toHaveBeenCalledTimes(1);
+
+  getStateFromPath('/settings', config, ['(one)', 'settings']);
+  expect(validatePathConfig).toHaveBeenCalledTimes(2);
+
+  validatePathConfig.mockRestore();
 });

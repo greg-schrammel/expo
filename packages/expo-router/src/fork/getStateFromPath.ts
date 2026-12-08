@@ -153,8 +153,9 @@ export function getStateFromPath<ParamList extends object>(
 /**
  * Reference to the most recently computed config resources.
  */
-let cachedConfigResources: [Options<object> | undefined, ConfigResources] = [
+let cachedConfigResources: [Options<object> | undefined, string, ConfigResources] = [
   undefined,
+  '',
   prepareConfigResources(),
 ];
 
@@ -162,10 +163,17 @@ function getConfigResources<ParamList extends object>(
   options: Options<ParamList> | undefined,
   previousSegments?: string[]
 ) {
-  // Recompute every time because config resources depend on the current state.
-  cachedConfigResources = [options, prepareConfigResources(options, previousSegments)];
+  // The config sort order depends on the current segments, so they're part of the cache key.
+  const segmentsKey = previousSegments ? previousSegments.join('/') : '';
+  if (cachedConfigResources[0] !== options || cachedConfigResources[1] !== segmentsKey) {
+    cachedConfigResources = [
+      options,
+      segmentsKey,
+      prepareConfigResources(options, previousSegments),
+    ];
+  }
 
-  return cachedConfigResources[1];
+  return cachedConfigResources[2];
 }
 
 function prepareConfigResources(options?: Options<object>, previousSegments?: string[]) {
