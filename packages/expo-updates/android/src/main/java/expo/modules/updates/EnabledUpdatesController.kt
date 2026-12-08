@@ -39,6 +39,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -112,6 +113,12 @@ class EnabledUpdatesController(
         }
       }
     }
+    // The purge reads and rewrites the whole log on the log's serial queue, which
+    // costs ~0.9 s of CPU on a low-end device, so it waits until the app has started.
+    controllerScope.launch {
+      delay(PURGE_LOGS_DELAY_MS)
+      purgeUpdatesLogsOlderThanOneDay()
+    }
     isStartupFinished = true
     startupEndTimeMillis = System.currentTimeMillis()
   }
@@ -180,8 +187,6 @@ class EnabledUpdatesController(
     }
     isStarted = true
     startupStartTimeMillis = System.currentTimeMillis()
-
-    purgeUpdatesLogsOlderThanOneDay()
 
     stateMachine.queueExecution(startupProcedure)
   }
@@ -376,5 +381,6 @@ class EnabledUpdatesController(
 
   companion object {
     private val TAG = EnabledUpdatesController::class.java.simpleName
+    private const val PURGE_LOGS_DELAY_MS = 15_000L
   }
 }
